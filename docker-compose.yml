@@ -24,6 +24,15 @@ services:
     networks:
       - app-net
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - app-net
+
 volumes:
   db_data:
 
