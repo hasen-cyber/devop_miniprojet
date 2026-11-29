@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasks</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; }
+    li { display: flex; gap: .5rem; align-items: center; margin: .4rem 0; }
+    li span { flex: 1; }
+    .done { text-decoration: line-through; color: #888; }
+  </style>
+</head>
+<body>
+  <h1>My tasks</h1>
+  <input id="title" placeholder="New task">
+  <button onclick="addTask()">Add</button>
+  <ul id="list"></ul>
+
+  <script>
+    const API = "http://localhost:8000";
+
+    async function load() {
+      const res = await fetch(API + "/tasks");
+      const tasks = await res.json();
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      for (const t of tasks) {
+        const li = document.createElement("li");
+        li.innerHTML =
+          '<input type="checkbox" ' + (t.done ? "checked" : "") +
+          ' onchange="toggle(' + t.id + ', this.checked)">' +
+          '<span class="' + (t.done ? "done" : "") + '"></span>' +
+          '<button onclick="removeTask(' + t.id + ')">Delete</button>';
+        li.querySelector("span").textContent = t.title;
+        list.appendChild(li);
+      }
+    }
+
+    async function addTask() {
+      const input = document.getElementById("title");
+      if (!input.value.trim()) return;
+      await fetch(API + "/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: input.value, done: false })
+      });
+      input.value = "";
+      load();
+    }
+
+    async function toggle(id, done) {
+      const res = await fetch(API + "/tasks");
+      const task = (await res.json()).find(t => t.id === id);
+      await fetch(API + "/tasks/" + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: task.title, done: done })
+      });
+      load();
+    }
+
+    async function removeTask(id) {
+      await fetch(API + "/tasks/" + id, { method: "DELETE" });
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>
