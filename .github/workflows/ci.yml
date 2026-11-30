@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      - name: Build and start the 3 services
+        run: docker compose up -d --build
+
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/ && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+
+      - name: Test create and read
+        run: |
+          curl -sf -X POST http://localhost:8000/tasks \
+            -H "Content-Type: application/json" \
+            -d '{"title":"ci test","done":false}'
+          curl -sf http://localhost:8000/tasks
+
+      - name: Stop everything
+        if: always()
+        run: docker compose down -v
